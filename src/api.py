@@ -1,10 +1,12 @@
 # api.py
-from fastapi import FastAPI
+from fastapi import FastAPI,HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
 from src.cancer_predictor import CancerPredictor
 from src.heart_attack_prediction import HeartAttackPredictor
+from huggingface_hub import InferenceClient
+from typing import List
 
 app = FastAPI()
 
@@ -16,7 +18,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+client = InferenceClient(
+    api_key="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"
+)
 class PatientData(BaseModel):
     Age: int
     Gender: int
@@ -42,6 +46,16 @@ class HeartPatient(BaseModel):
     ca: int       # Number of Major Vessels Colored by Fluoroscopy
     thal: int     # Thalassemia Stress Test Result
 
+class Message(BaseModel):
+    role: str
+    content: str
+
+class ChatRequest(BaseModel):
+    messages: List[Message]
+
+class ChatResponse(BaseModel):
+    response: str
+    messages: List[Message]
 # Initialize predictors
 try:
     cancer_predictor = CancerPredictor(
@@ -111,3 +125,35 @@ async def predict_heart_attack(patient: HeartPatient):
             "status": "error",
             "message": str(e)
         }
+
+
+@app.post("/chat", response_model=ChatResponse)
+async def chat_endpoint(chat_request: ChatRequest):
+    try:
+        # Convert Pydantic messages to dict format for HuggingFace
+        messages = [{"role": msg.role, "content": msg.content} for msg in chat_request.messages]
+
+        # Create the completion request
+        stream = client.chat.completions.create(
+            model="meta-llama/Llama-3.2-3B-Instruct",
+            messages=messages,
+            max_tokens=500,
+            stream=True
+        )
+
+        # Accumulate the response
+        full_response = ""
+        for chunk in stream:
+            if chunk.choices[0].delta.content:
+                full_response += chunk.choices[0].delta.content
+
+        # Update messages with assistant's response
+        messages.append({"role": "assistant", "content": full_response})
+
+        return ChatResponse(
+            response=full_response,
+            messages=[Message(**msg) for msg in messages]
+        )
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
