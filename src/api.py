@@ -99,19 +99,19 @@ async def predict_cancer_risk(patient: PatientData):
 async def predict_heart_attack(patient: HeartPatient):
     try:
         input_features = {
-            'age': patient.age,
+            'ge': patient.age,  # Changed from age to ge
             'sex': patient.sex,
             'cp': patient.cp,
             'trtbps': patient.trtbps,
             'chol': patient.chol,
             'fbs': patient.fbs,
             'restecg': patient.restecg,
-            'thalachh': patient.thalach,  # Map to internal name
-            'exng': patient.exang,         # Map to internal name
+            'thalachh': patient.thalach,  # No change needed (already correct)
+            'exng': patient.exang,  # No change needed
             'oldpeak': patient.oldpeak,
-            'slp': patient.slope,          # Map to internal name
-            'caa': patient.ca,             # Map to internal name
-            'thall': patient.thal          # Map to internal name
+            'slp': patient.slope,  # No change needed
+            'caa': patient.ca,  # No change needed
+            'thall': patient.thal  # No change needed
         }
         result = heart_predictor.predict(input_features)
         return {
@@ -127,7 +127,7 @@ async def predict_heart_attack(patient: HeartPatient):
         }
 
 
-@app.post("/chat", response_model=ChatResponse)
+@app.post("/predict/chat", response_model=ChatResponse)
 async def chat_endpoint(chat_request: ChatRequest):
     try:
         # Convert Pydantic messages to dict format for HuggingFace

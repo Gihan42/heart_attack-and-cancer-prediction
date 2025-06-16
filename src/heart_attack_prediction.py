@@ -80,16 +80,16 @@ class HeartAttackPredictor:
 
         # Define the exact feature order used during training
         feature_order = [
-            'age', 'sex', 'cp', 'trestbps', 'chol', 'fbs', 'restecg',
-            'thalach', 'exang', 'oldpeak', 'slope', 'ca', 'thal'
+            'ge', 'sex', 'cp', 'trtbps', 'chol', 'fbs', 'restecg',
+            'thalachh', 'exng', 'oldpeak', 'slp', 'caa', 'thall'
         ]
 
-        # Create input DataFrame with mapped feature names
+        # Create input DataFrame with correct feature names
         input_df = pd.DataFrame([[
-            input_features['age'],
+            input_features['ge'],
             input_features['sex'],
             input_features['cp'],
-            input_features['trtbps'],  # API input name
+            input_features['trtbps'],
             input_features['chol'],
             input_features['fbs'],
             input_features['restecg'],
@@ -101,10 +101,7 @@ class HeartAttackPredictor:
             input_features['thall']
         ]], columns=feature_order)
 
-        print("Input DataFrame:", input_df.to_dict())  # Debug input
         scaled_input = self.scaler.transform(input_df)
-        print("Scaled input:", scaled_input)  # Debug scaled values
-
         probability = self.model.predict_proba(scaled_input)[0][1]
         prediction = self.model.predict(scaled_input)[0]
 
